@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Preferred Location – Disaster Prediction System{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  .prefs-wrap {
+    min-height: calc(100vh - 72px);
+    padding: 2rem 1rem;
+  }
+  .prefs-card {
+    background: var(--surface);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius);
+    padding: 2rem;
+    max-width: 800px;
+    margin: 0 auto;
+    box-shadow: var(--shadow);
+  }
+  .prefs-card h2 {
+    color: #fff;
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  .prefs-card p {
+    color: var(--text-muted);
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .form-group {
+    margin-bottom: 1rem;
+  }
+  .form-group label {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+  .form-control {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+  }
+  .form-control:focus {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: var(--accent);
+    color: var(--text);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+    outline: none;
+  }
+  .location-search { position: relative; }
+  #locationSearchResults {
+    position: absolute;
+    background: var(--surface);
+    z-index: 1000;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--radius-sm);
+    width: 100%;
+    left: 0;
+    top: calc(100% + 6px);
+    box-shadow: var(--shadow);
+  }
+  #locationSearchResults div {
+    padding: 10px 12px;
+    cursor: pointer;
+    color: var(--text);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  #locationSearchResults div:hover { background: rgba(255,255,255,0.06); }
+  #locationSearchResults div:last-child { border-bottom: none; }
+
+  #prefsMap {
+    height: 360px;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .selected-location {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  .btn-loc {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 0.6rem 0.9rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    width: 100%;
+    transition: background 0.2s;
+  }
+  .btn-loc:hover { background: rgba(255, 255, 255, 0.12); }
+  .btn-primary {
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    width: 100%;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover {
+    background: #0284c7;
+    transform: translateY(-1px);
+  }
+  .alert {
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border: none;
+  }
+  .alert-error {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+    border-left: 3px solid #ef4444;
+  }
+  .alert-success {
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+    border-left: 3px solid #22c55e;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="prefs-wrap">
+  <div class="prefs-card">
+    <h2>Preferred Location</h2>
+    <p>This will be used as the default location across Flood, Drought, and Earthquake modules when you’re logged in.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'error' if category == 'error' else 'success' }}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.preferences') }}">
+      <div class="form-group">
+        <label for="locationSearchBox">Search</label>
+        <div class="location-search">
+          <input type="text" class="form-control" id="locationSearchBox" placeholder="Search a place (or click the map)…" autocomplete="off">
+          <div id="locationSearchResults"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Pick on map</label>
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+          <button class="btn-loc" type="button" id="btnCurrentLocation">Use my current location</button>
+        </div>
+        <div id="prefsMap"></div>
+        <div class="selected-location" id="selectedLocationText">No location selected.</div>
+      </div>
+
+      <input type="hidden" id="preferred_location_name" name="preferred_location_name" value="{{ user.preferred_location_name if user else '' }}">
+      <input type="hidden" id="preferred_lat" name="preferred_lat" value="{{ user.preferred_lat if user else '' }}">
+      <input type="hidden" id="preferred_lon" name="preferred_lon" value="{{ user.preferred_lon if user else '' }}">
+
+      <button type="submit" class="btn btn-primary">Save preferred location</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+  const searchBox = document.getElementById("locationSearchBox");
+  const resultsEl = document.getElementById("locationSearchResults");
+  const selectedText = document.getElementById("selectedLocationText");
+  const latEl = document.getElementById("preferred_lat");
+  const lonEl = document.getElementById("preferred_lon");
+  const nameEl = document.getElementById("preferred_location_name");
+  const btnCurrentLocation = document.getElementById("btnCurrentLocation");
+
+  let marker = null;
+  let debounceTimer = null;
+
+  const startLat = Number(latEl.value) || 20;
+  const startLon = Number(lonEl.value) || 77;
+  const startZoom = (Number.isFinite(Number(latEl.value)) && Number.isFinite(Number(lonEl.value))) ? 10 : 5;
+
+  const map = L.map("prefsMap").setView([startLat, startLon], startZoom);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  function setPreferredLocation(lat, lon, name) {
+    const latNum = Number(lat);
+    const lonNum = Number(lon);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) return;
+
+    if (marker) map.removeLayer(marker);
+    map.setView([latNum, lonNum], 12);
+    marker = L.marker([latNum, lonNum]).addTo(map);
+
+    latEl.value = String(latNum);
+    lonEl.value = String(lonNum);
+    nameEl.value = name || (latNum.toFixed(4) + ", " + lonNum.toFixed(4));
+    selectedText.textContent = "Selected: " + nameEl.value;
+  }
+
+  // Render initial selection if present.
+  if (Number.isFinite(Number(latEl.value)) && Number.isFinite(Number(lonEl.value))) {
+    setPreferredLocation(Number(latEl.value), Number(lonEl.value), nameEl.value);
+  }
+
+  function renderResults(places) {
+    resultsEl.innerHTML = "";
+    if (!places || places.length === 0) {
+      resultsEl.innerHTML = "<div>No results found</div>";
+      return;
+    }
+    places.forEach((p) => {
+      const div = document.createElement("div");
+      div.textContent = p.name;
+      div.onclick = () => {
+        resultsEl.innerHTML = "";
+        searchBox.value = p.name;
+        setPreferredLocation(p.lat, p.lon, p.name);
+      };
+      resultsEl.appendChild(div);
+    });
+  }
+
+  searchBox.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    const q = (searchBox.value || "").trim();
+    if (q.length < 2) {
+      resultsEl.innerHTML = "";
+      return;
+    }
+    debounceTimer = setTimeout(() => {
+      fetch("{{ url_for('auth.search_location') }}?q=" + encodeURIComponent(q))
+        .then((r) => r.json())
+        .then(renderResults)
+        .catch(() => {
+          resultsEl.innerHTML = "<div>Search failed. Try again.</div>";
+        });
+    }, 350);
+  });
+
+  map.on("click", (e) => {
+    const { lat, lng } = e.latlng;
+    setPreferredLocation(lat, lng, "");
+  });
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by this browser.");
+      return;
+    }
+    btnCurrentLocation && (btnCurrentLocation.disabled = true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        btnCurrentLocation && (btnCurrentLocation.disabled = false);
+        setPreferredLocation(pos.coords.latitude, pos.coords.longitude, "My current location");
+      },
+      (err) => {
+        btnCurrentLocation && (btnCurrentLocation.disabled = false);
+        alert("Geolocation error: " + (err.message || "Unable to fetch location."));
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  btnCurrentLocation?.addEventListener("click", useCurrentLocation);
+})();
+</script>
+{% endblock %}
+

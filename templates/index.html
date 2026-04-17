@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Flood Prediction</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; padding: 0; background: #f5f6fa; color: #2c3e50; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1 { text-align: center; color: #1a202c; font-weight: 700; margin-bottom: 8px; }
+        .subtitle { text-align: center; color: #718096; margin-bottom: 20px; font-size: 0.95rem; }
+        #searchBox { padding: 10px 14px; width: 100%; max-width: 360px; margin: 0 auto 4px; display: block; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 1rem; }
+        #searchResults { position: absolute; background: #fff; z-index: 1000; max-height: 200px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; width: 100%; max-width: 360px; left: 50%; transform: translateX(-50%); text-align: left; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        #searchResults div { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+        #searchResults div:hover { background: #edf2f7; }
+        #searchResults div:last-child { border-bottom: none; }
+        .search-wrap { position: relative; margin-bottom: 12px; }
+        #map { height: 420px; width: 100%; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .btn { padding: 10px 20px; margin-top: 10px; cursor: pointer; background: #3182ce; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; }
+        .btn:hover { background: #2c5282; }
+        #status { margin-top: 12px; font-weight: 600; color: #2d3748; min-height: 1.4em; }
+        .table-wrap { margin-top: 24px; overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.06); background: #fff; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #edf2f7; font-weight: 600; color: #2d3748; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f7fafc; }
+        .risk-high { background: #fed7d7 !important; color: #c53030; font-weight: 600; }
+        .risk-low { background: #c6f6d5 !important; color: #276749; font-weight: 600; }
+        .risk-cell { text-align: center; }
+        #forecast-table.empty tbody td { color: #a0aec0; font-style: italic; }
+        .error-msg { color: #c53030; background: #fed7d7; padding: 10px 14px; border-radius: 8px; margin-top: 10px; }
+        .loading { color: #718096; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Flood Prediction</h1>
+        <p class="subtitle">Search a location or use your current position to see flood risk for the next 5 days. Results use the saved XGBoost model (xgb_flood_model.pkl) trained on india_flood_dataset_processed.csv.</p>
+
+        <div class="search-wrap">
+            <input type="text" id="searchBox" placeholder="Search location (e.g. Mumbai, Delhi)..." autocomplete="off"/>
+            <div id="searchResults"></div>
+        </div>
+
+        <div id="map"></div>
+
+        <div style="text-align: center;">
+            <button class="btn" onclick="getLocation()">Check my location</button>
+        </div>
+        <p id="status">Search or click the map to get flood risk.</p>
+
+        <div class="table-wrap">
+            <table id="forecast-table">
+                <thead>
+                    <tr>
+                        <th>Day</th>
+                        <th>Date</th>
+                        <th>Predicted rainfall (mm)</th>
+                        <th>Flood risk</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="4" id="table-placeholder">No location selected. Search or use &quot;Check my location&quot;.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

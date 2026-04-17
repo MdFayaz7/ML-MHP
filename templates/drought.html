@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Drought Prediction{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="container">
+    <h1>Drought Prediction</h1>
+    <p class="subtitle">Search a location or use your current position to see drought risk predictions 1 month (30 days) ahead. Predictions are based on historical weather trends from the past 30 days. Results use the saved model (drought_model.pkl) trained on soil_data.csv.</p>
+
+    <div class="mode-selector">
+      <button class="mode-btn active" id="liveModeBtn" type="button">Live Prediction</button>
+      <button class="mode-btn" id="demoModeBtn" type="button">Own API (Demo API)</button>
+    </div>
+    <p class="mode-info" id="modeInfo">Mode: Live Prediction | Data: Historical trends (past 30 days) → Forecast 1 month ahead</p>
+
+    <div class="search-wrap">
+      <input type="text" id="searchBox" placeholder="Search location (e.g. Mumbai, Delhi)..." autocomplete="off"/>
+      <div id="searchResults"></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div style="text-align: center;">
+      <button class="btn-primary-action" type="button" id="btnMyLocation">Check my location</button>
+    </div>
+
+    <p id="status">Search or click the map to get drought risk predictions 1 month ahead.</p>
+    <p id="riskLevel" class="risk-summary"></p>
+
+    <div class="table-wrap">
+      <table id="forecast-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Date</th>
+            <th>Predicted rainfall (mm)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="3" id="table-placeholder">No location selected. Search or use &quot;Check my location&quot;.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <input type="hidden" id="preferredLocationJson" value='{{ {"lat": session.get("preferred_lat"), "lon": session.get("preferred_lon"), "name": session.get("preferred_location_name")} | tojson }}' />
+  <input type="hidden" id="userLoggedInFlag" value='{{ 1 if session.get("user_id") else 0 }}' />
+  <script>
+    window.PAGE_CONFIG = {
+      mode: "drought",
+      predict5dayUrl: "{{ url_for('drought.predict_5day') }}",
+      demoUrl: "{{ url_for('drought.demo_drought') }}",
+      searchUrl: "{{ url_for('drought.search') }}"
+    };
+    window.PREFERRED_LOCATION = JSON.parse(
+      document.getElementById("preferredLocationJson").value || "{}"
+    );
+    window.USER_LOGGED_IN = document.getElementById("userLoggedInFlag").value === "1";
+  </script>
+  <script src="{{ url_for('static', filename='js/drought.js') }}"></script>
+{% endblock %}
+

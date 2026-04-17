@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Home – Disaster Prediction System{% endblock %}
+{% block extra_css %}
+<style>
+    .hero {
+        padding: 3rem 0 4rem;
+        text-align: center;
+        position: relative;
+    }
+    .hero::before {
+        content: '';
+        position: absolute;
+        top: -20%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 120%;
+        height: 60%;
+        background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.08) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .hero h1 {
+        font-size: clamp(1.75rem, 4vw, 2.5rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #fff;
+        margin-bottom: 0.75rem;
+    }
+    .hero p {
+        font-size: 1.1rem;
+        color: var(--text-muted);
+        max-width: 520px;
+        margin: 0 auto 0;
+    }
+    .cards-wrap { padding-bottom: 4rem; }
+    .card-modern {
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: var(--radius);
+        overflow: hidden;
+        height: 100%;
+        transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.2s ease;
+    }
+    .card-modern:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+        border-color: rgba(56, 189, 248, 0.2);
+    }
+    .card-modern .icon-wrap {
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+        margin: 0 auto 1.25rem;
+    }
+    .card-modern.flood .icon-wrap { background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.08)); }
+    .card-modern.drought .icon-wrap { background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), rgba(34, 197, 94, 0.08)); }
+    .card-modern.earthquake .icon-wrap { background: linear-gradient(135deg, rgba(251, 146, 60, 0.25), rgba(251, 146, 60, 0.08)); }
+    .card-modern .card-title {
+        font-weight: 700;
+        font-size: 1.2rem;
+        color: #fff;
+        margin-bottom: 0.5rem;
+    }
+    .card-modern .card-text {
+        color: var(--text-muted);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        margin-bottom: 1.5rem;
+    }
+    .card-modern .btn-modern {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.65rem 1.35rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        border-radius: var(--radius-sm);
+        border: none;
+        transition: background 0.2s, transform 0.15s;
+    }
+    .card-modern.flood .btn-modern { background: #0ea5e9; color: #fff; }
+    .card-modern.flood .btn-modern:hover { background: #0284c7; color: #fff; transform: scale(1.02); }
+    .card-modern.drought .btn-modern { background: #22c55e; color: #fff; }
+    .card-modern.drought .btn-modern:hover { background: #16a34a; color: #fff; transform: scale(1.02); }
+    .card-modern.earthquake .btn-modern { background: #f97316; color: #fff; }
+    .card-modern.earthquake .btn-modern:hover { background: #ea580c; color: #fff; transform: scale(1.02); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+    <section class="hero">
+        <h1>Disaster Prediction System</h1>
+        <p>Choose a module to predict flood, drought, or earthquake risk with location-based insights.</p>
+        {% if not session.get('user_id') %}
+        <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); border-radius: var(--radius-sm); max-width: 500px; margin-left: auto; margin-right: auto;">
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+                <a href="{{ url_for('auth.login') }}" style="color: var(--accent); text-decoration: none; font-weight: 600;">Login</a> or 
+                <a href="{{ url_for('auth.signup') }}" style="color: var(--accent); text-decoration: none; font-weight: 600;">Sign Up</a> for personalized experience, or 
+                <a href="#cards" style="color: var(--accent); text-decoration: none; font-weight: 600;">continue without login</a> to explore.
+            </p>
+        </div>
+        {% else %}
+        <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: var(--radius-sm); max-width: 500px; margin-left: auto; margin-right: auto;">
+            <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+                Welcome back, <strong style="color: #22c55e;">{{ session.get('username') }}</strong>! Ready to explore disaster predictions.
+            </p>
+        </div>
+        {% endif %}
+    </section>
+    <section class="cards-wrap" id="cards">
+        <div class="row g-4 justify-content-center">
+            <div class="col-12 col-md-10 col-lg-4">
+                <a href="/flood" class="text-decoration-none">
+                    <div class="card card-modern flood">
+                        <div class="card-body text-center p-4">
+                            <div class="icon-wrap">🌊</div>
+                            <h2 class="card-title">Flood Prediction</h2>
+                            <p class="card-text">flood risk from rainfall and catchment data. Search any location and view risk by day.</p>
+                            <span class="btn-modern">Open Flood →</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-12 col-md-10 col-lg-4">
+                <a href="/drought" class="text-decoration-none">
+                    <div class="card card-modern drought">
+                        <div class="card-body text-center p-4">
+                            <div class="icon-wrap">🌾</div>
+                            <h2 class="card-title">Drought Prediction</h2>
+                            <p class="card-text">drought risk from soil and weather. Uses trained model and live forecast.</p>
+                            <span class="btn-modern">Open Drought →</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-12 col-md-10 col-lg-4">
+                <a href="/earthquake" class="text-decoration-none">
+                    <div class="card card-modern earthquake">
+                        <div class="card-body text-center p-4">
+                            <div class="icon-wrap">🌍</div>
+                            <h2 class="card-title">Earthquake Risk</h2>
+                            <p class="card-text">Earthquake risk zones (red / yellow / green) from USGS data and optional model.</p>
+                            <span class="btn-modern">Open Earthquake →</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <div class="col-12 col-md-10 col-lg-4">
+                <a href="/visualizations" class="text-decoration-none">
+                    <div class="card card-modern" style="border-color: rgba(139, 92, 246, 0.3);">
+                        <div class="card-body text-center p-4">
+                            <div class="icon-wrap" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(139, 92, 246, 0.08));">📊</div>
+                            <h2 class="card-title">Model Visualizations</h2>
+                            <p class="card-text">Charts, confusion matrices, and feature importance for all three models.</p>
+                            <span class="btn-modern" style="background: #8b5cf6;">View Visualizations →</span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

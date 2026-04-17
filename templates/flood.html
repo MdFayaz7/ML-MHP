@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Flood Prediction{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="container">
+    <h1>Flood Prediction</h1>
+    <p class="subtitle">Search a location or use your current position to see flood risk for the next 5 days. Results use the saved XGBoost model (xgb_flood_model.pkl) trained on india_flood_dataset_processed.csv.</p>
+
+    <div class="mode-selector">
+      <button class="mode-btn active" id="liveModeBtn" type="button">Live Prediction</button>
+      <button class="mode-btn" id="demoModeBtn" type="button">Own API (Demo API)</button>
+    </div>
+    <p class="mode-info" id="modeInfo">Mode: Live Prediction | Data: 5-day forecast from OpenWeather API</p>
+
+    <div class="search-wrap">
+      <input type="text" id="searchBox" placeholder="Search location (e.g. Mumbai, Delhi)..." autocomplete="off"/>
+      <div id="searchResults"></div>
+    </div>
+
+    <div id="map"></div>
+
+    <div style="text-align: center;">
+      <button class="btn-primary-action" type="button" id="btnMyLocation">Check my location</button>
+    </div>
+
+    <p id="status">Search or click the map to get 5-day flood risk.</p>
+
+    <div class="table-wrap">
+      <table id="forecast-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Date</th>
+            <th>Predicted rainfall (mm)</th>
+            <th>Flood risk</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="4" id="table-placeholder">No location selected. Search or use &quot;Check my location&quot;.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <input type="hidden" id="preferredLocationJson" value='{{ {"lat": session.get("preferred_lat"), "lon": session.get("preferred_lon"), "name": session.get("preferred_location_name")} | tojson }}' />
+  <input type="hidden" id="userLoggedInFlag" value='{{ 1 if session.get("user_id") else 0 }}' />
+  <script>
+    window.PAGE_CONFIG = {
+      mode: "flood",
+      predict5dayUrl: "{{ url_for('flood.predict_5day') }}",
+      demoUrl: "{{ url_for('flood.demo_flood') }}",
+      searchUrl: "{{ url_for('flood.search') }}"
+    };
+    window.PREFERRED_LOCATION = JSON.parse(
+      document.getElementById("preferredLocationJson").value || "{}"
+    );
+    window.USER_LOGGED_IN = document.getElementById("userLoggedInFlag").value === "1";
+  </script>
+  <script src="{{ url_for('static', filename='js/flood.js') }}"></script>
+{% endblock %}
+

@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Model Visualizations – Disaster Prediction System{% endblock %}
+{% block extra_css %}
+<style>
+    .viz-section { margin-bottom: 3rem; }
+    .viz-section h2 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 1.25rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid var(--accent);
+    }
+    .viz-section.flood h2 { border-color: #0ea5e9; }
+    .viz-section.drought h2 { border-color: #22c55e; }
+    .viz-section.earthquake h2 { border-color: #f97316; }
+    .viz-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1.5rem;
+    }
+    .viz-card {
+        background: var(--surface);
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: var(--radius);
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .viz-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .viz-card img {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    .viz-card .caption {
+        padding: 1rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+    .viz-hero {
+        text-align: center;
+        padding: 2rem 0 2.5rem;
+    }
+    .viz-hero h1 { font-size: 1.75rem; margin-bottom: 0.5rem; }
+    .viz-hero p { color: var(--text-muted); max-width: 600px; margin: 0 auto; }
+    .viz-note {
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.3);
+        border-radius: var(--radius-sm);
+        padding: 1rem;
+        margin-bottom: 2rem;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container">
+    <section class="viz-hero">
+        <h1>Model Visualizations</h1>
+        <p>Key insights and performance metrics for Flood, Drought, and Earthquake prediction models. Run the training scripts to regenerate these plots.</p>
+    </section>
+
+    <div class="viz-note">
+        <strong>Note:</strong> Plots are generated when you run <code>flood_training.py</code>, <code>drought_training.py</code>, and <code>earthquake_training.py</code>. If a plot is missing, run the corresponding training script first.
+    </div>
+
+    <section class="viz-section flood">
+        <h2>🌊 Flood Model</h2>
+        <div class="viz-grid">
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/flood_actual_vs_predicted.png') }}" alt="Actual vs Predicted" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run flood_training.py to generate this plot.</div>
+                <div class="caption">Actual vs Predicted annual rainfall. Points near the red line indicate good fit.</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/flood_residuals.png') }}" alt="Residuals" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run flood_training.py to generate this plot.</div>
+                <div class="caption">Residual distribution. Centered around zero suggests unbiased predictions.</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/flood_feature_importance.png') }}" alt="Feature Importance" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run flood_training.py to generate this plot.</div>
+                <div class="caption">Monthly rainfall feature importance (JAN–DEC).</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="viz-section drought">
+        <h2>🌾 Drought Model</h2>
+        <div class="viz-grid">
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/drought_confusion_matrix.png') }}" alt="Confusion Matrix" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run drought_training.py to generate this plot.</div>
+                <div class="caption">Confusion matrix: Actual vs Predicted drought severity (LOW/HIGH).</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/drought_feature_importance.png') }}" alt="Feature Importance" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run drought_training.py to generate this plot.</div>
+                <div class="caption">Top 15 features driving drought predictions (soil + weather).</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/drought_accuracy.png') }}" alt="Accuracy" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run drought_training.py to generate this plot.</div>
+                <div class="caption">Train vs Test accuracy comparison.</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="viz-section earthquake">
+        <h2>🌍 Earthquake Model</h2>
+        <div class="viz-grid">
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/earthquake_confusion_matrix.png') }}" alt="Confusion Matrix" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run earthquake_training.py to generate this plot.</div>
+                <div class="caption">Confusion matrix: Low / Medium / High risk classes.</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/earthquake_class_distribution.png') }}" alt="Class Distribution" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run earthquake_training.py to generate this plot.</div>
+                <div class="caption">Class distribution in the USGS dataset (imbalanced).</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/earthquake_feature_importance.png') }}" alt="Feature Importance" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run earthquake_training.py to generate this plot.</div>
+                <div class="caption">Top sequence features (lat, lon, depth, mag across last 10 events).</div>
+            </div>
+            <div class="viz-card">
+                <img src="{{ url_for('static', filename='plots/earthquake_metrics.png') }}" alt="Metrics" onerror="this.style.display='none'; var n=this.nextElementSibling; if(n){ n.style.display='block'; if(n.nextElementSibling) n.nextElementSibling.style.display='none'; }">
+                <div class="caption" style="display:none; padding:2rem;">Run earthquake_training.py to generate this plot.</div>
+                <div class="caption">Test accuracy, CV accuracy, and High-risk recall.</div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

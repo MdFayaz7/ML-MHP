@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}Sign Up – Disaster Prediction System{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+    .auth-container {
+        min-height: calc(100vh - 72px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+    }
+    .auth-card {
+        background: var(--surface);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: var(--radius);
+        padding: 2.5rem;
+        max-width: 500px;
+        width: 100%;
+        box-shadow: var(--shadow);
+    }
+    .auth-card h2 {
+        color: #fff;
+        font-weight: 700;
+        font-size: 1.75rem;
+        margin-bottom: 0.5rem;
+        text-align: center;
+    }
+    .auth-card p {
+        color: var(--text-muted);
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    .form-group {
+        margin-bottom: 1.25rem;
+    }
+    .form-group label {
+        color: var(--text);
+        font-weight: 600;
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    .form-control {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        padding: 0.75rem 1rem;
+        font-size: 0.95rem;
+        transition: border-color 0.2s, background 0.2s;
+    }
+    .form-control:focus {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: var(--accent);
+        color: var(--text);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+        outline: none;
+    }
+    .form-control::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+    .btn-primary {
+        background: var(--accent);
+        border: none;
+        border-radius: var(--radius-sm);
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        font-size: 0.95rem;
+        width: 100%;
+        transition: background 0.2s, transform 0.15s;
+    }
+    .btn-primary:hover {
+        background: #0284c7;
+        transform: translateY(-1px);
+    }
+    .alert {
+        border-radius: var(--radius-sm);
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.25rem;
+        border: none;
+    }
+    .alert-error {
+        background: rgba(239, 68, 68, 0.15);
+        color: #fca5a5;
+        border-left: 3px solid #ef4444;
+    }
+    .alert-success {
+        background: rgba(34, 197, 94, 0.15);
+        color: #86efac;
+        border-left: 3px solid #22c55e;
+    }
+    .auth-links {
+        text-align: center;
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .auth-links a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 500;
+    }
+    .auth-links a:hover {
+        text-decoration: underline;
+    }
+
+    .location-search {
+        position: relative;
+    }
+    #locationSearchBox {
+        width: 100%;
+    }
+    #locationSearchResults {
+        position: absolute;
+        background: var(--surface);
+        z-index: 1000;
+        max-height: 220px;
+        overflow-y: auto;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: var(--radius-sm);
+        width: 100%;
+        left: 0;
+        top: calc(100% + 6px);
+        box-shadow: var(--shadow);
+    }
+    #locationSearchResults div {
+        padding: 10px 12px;
+        cursor: pointer;
+        color: var(--text);
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    #locationSearchResults div:hover {
+        background: rgba(255,255,255,0.06);
+    }
+    #locationSearchResults div:last-child {
+        border-bottom: none;
+    }
+    #signupMap {
+        height: 240px;
+        width: 100%;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+    }
+    .selected-location {
+        margin-top: 8px;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+    .btn-loc {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        color: var(--text);
+        border-radius: var(--radius-sm);
+        padding: 0.6rem 0.9rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        width: 100%;
+        transition: background 0.2s;
+    }
+    .btn-loc:hover { background: rgba(255, 255, 255, 0.12); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h2>Create Account</h2>
+        <p>Sign up to get started</p>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'error' if category == 'error' else 'success' }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <form method="POST" action="{{ url_for('auth.signup') }}">
+            <div class="form-group">
+                <label for="mobile_number">Mobile Number</label>
+                <input type="tel" class="form-control" id="mobile_number" name="mobile_number" 
+                       placeholder="Enter your mobile number" required pattern="[0-9]{10,}" 
+                       title="Enter a valid 10-digit mobile number">
+            </div>
+            
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" class="form-control" id="username" name="username" 
+                       placeholder="Choose a username" required minlength="3">
+            </div>
+
+            <div class="form-group">
+                <label>Preferred Location</label>
+                <div class="location-search">
+                    <input type="text" class="form-control" id="locationSearchBox"
+                           placeholder="Search your preferred location (or click on the map)…" autocomplete="off">
+                    <div id="locationSearchResults"></div>
+                </div>
+                <div style="margin-top: 10px;">
+                    <div style="display:flex; gap:10px; margin-bottom:10px;">
+                        <button class="btn-loc" type="button" id="btnCurrentLocation">Use my current location</button>
+                    </div>
+                    <div id="signupMap"></div>
+                    <div class="selected-location" id="selectedLocationText">No location selected.</div>
+                </div>
+                <input type="hidden" id="preferred_location_name" name="preferred_location_name" value="">
+                <input type="hidden" id="preferred_lat" name="preferred_lat" value="">
+                <input type="hidden" id="preferred_lon" name="preferred_lon" value="">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" class="form-control" id="password" name="password" 
+                       placeholder="Create a password (min 6 characters)" required minlength="6">
+            </div>
+            
+            <div class="form-group">
+                <label for="confirm_password">Confirm Password</label>
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" 
+                       placeholder="Confirm your password" required minlength="6">
+            </div>
+            
+            <button type="submit" class="btn btn-primary">Sign Up</button>
+        </form>
+        
+        <div class="auth-links">
+            <p style="margin-bottom: 0.5rem;">Already have an account? <a href="{{ url_for('auth.login') }}">Login</a></p>
+            <p style="margin-top: 1rem;"><a href="{{ url_for('home') }}">← Continue without login</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+  const searchBox = document.getElementById("locationSearchBox");
+  const resultsEl = document.getElementById("locationSearchResults");
+  const selectedText = document.getElementById("selectedLocationText");
+  const latEl = document.getElementById("preferred_lat");
+  const lonEl = document.getElementById("preferred_lon");
+  const nameEl = document.getElementById("preferred_location_name");
+  const btnCurrentLocation = document.getElementById("btnCurrentLocation");
+
+  let marker = null;
+  let debounceTimer = null;
+
+  const map = L.map("signupMap").setView([20, 77], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+
+  function setPreferredLocation(lat, lon, name) {
+    const latNum = Number(lat);
+    const lonNum = Number(lon);
+    if (!Number.isFinite(latNum) || !Number.isFinite(lonNum)) return;
+
+    if (marker) map.removeLayer(marker);
+    map.setView([latNum, lonNum], 12);
+    marker = L.marker([latNum, lonNum]).addTo(map);
+
+    latEl.value = String(latNum);
+    lonEl.value = String(lonNum);
+    nameEl.value = name || (latNum.toFixed(4) + ", " + lonNum.toFixed(4));
+    selectedText.textContent = "Selected: " + nameEl.value;
+  }
+
+  function renderResults(places) {
+    resultsEl.innerHTML = "";
+    if (!places || places.length === 0) {
+      resultsEl.innerHTML = "<div>No results found</div>";
+      return;
+    }
+    places.forEach((p) => {
+      const div = document.createElement("div");
+      div.textContent = p.name;
+      div.onclick = () => {
+        resultsEl.innerHTML = "";
+        searchBox.value = p.name;
+        setPreferredLocation(p.lat, p.lon, p.name);
+      };
+      resultsEl.appendChild(div);
+    });
+  }
+
+  searchBox.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    const q = (searchBox.value || "").trim();
+    if (q.length < 2) {
+      resultsEl.innerHTML = "";
+      return;
+    }
+    debounceTimer = setTimeout(() => {
+      fetch("{{ url_for('auth.search_location') }}?q=" + encodeURIComponent(q))
+        .then((r) => r.json())
+        .then(renderResults)
+        .catch(() => {
+          resultsEl.innerHTML = "<div>Search failed. Try again.</div>";
+        });
+    }, 350);
+  });
+
+  map.on("click", (e) => {
+    const { lat, lng } = e.latlng;
+    setPreferredLocation(lat, lng, "");
+  });
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by this browser.");
+      return;
+    }
+    btnCurrentLocation && (btnCurrentLocation.disabled = true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        btnCurrentLocation && (btnCurrentLocation.disabled = false);
+        setPreferredLocation(pos.coords.latitude, pos.coords.longitude, "My current location");
+      },
+      (err) => {
+        btnCurrentLocation && (btnCurrentLocation.disabled = false);
+        alert("Geolocation error: " + (err.message || "Unable to fetch location."));
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
+  btnCurrentLocation?.addEventListener("click", useCurrentLocation);
+
+  // Try to center map to user's current position (no auto-select).
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => map.setView([pos.coords.latitude, pos.coords.longitude], 10),
+      () => {}
+    );
+  }
+
+  // Client-side validation for better UX.
+  const form = document.querySelector("form[action='{{ url_for('auth.signup') }}']");
+  form?.addEventListener("submit", (e) => {
+    if (!latEl.value || !lonEl.value) {
+      e.preventDefault();
+      alert("Please select your preferred location (search or click on the map).");
+    }
+  });
+})();
+</script>
+{% endblock %}

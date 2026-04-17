@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Earthquake Risk{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/module.css') }}"/>
+{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="container">
+    <h1>Earthquake Risk</h1>
+    <p class="subtitle">Search a location or use your current position. Set radius (km), minimum magnitude, and days back — then see risk as Green / Yellow / Red zone.</p>
+
+    <div class="search-wrap">
+      <input type="text" id="searchBox" placeholder="Search location (e.g. Mumbai, Delhi)..." autocomplete="off"/>
+      <div id="searchResults"></div>
+    </div>
+
+    <div class="params">
+      <label for="radiusKm">Radius (km):</label><input type="number" id="radiusKm" value="200" min="10" max="500" step="10"/>
+      <label for="minMag">Min magnitude:</label><input type="number" id="minMag" value="2" min="0" max="10" step="0.1"/>
+      <label for="daysBack">Days back:</label><input type="number" id="daysBack" value="150" min="1" max="365"/>
+    </div>
+
+    <div id="map-wrap" style="position: relative;">
+      <div id="map"></div>
+      <div class="legend" id="legend">
+        <div class="legend-title">Risk zones</div>
+        <div class="legend-item"><span class="legend-dot green"></span> Green = Low</div>
+        <div class="legend-item"><span class="legend-dot yellow"></span> Yellow = Medium</div>
+        <div class="legend-item"><span class="legend-dot red"></span> Red = High</div>
+      </div>
+    </div>
+
+    <div style="text-align: center;">
+      <button class="btn-primary-action" type="button" id="btnMyLocation">Check my location</button>
+    </div>
+    <p id="status">Search or click the map to get earthquake risk (red / yellow / green zone).</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <input type="hidden" id="preferredLocationJson" value='{{ {"lat": session.get("preferred_lat"), "lon": session.get("preferred_lon"), "name": session.get("preferred_location_name")} | tojson }}' />
+  <input type="hidden" id="userLoggedInFlag" value='{{ 1 if session.get("user_id") else 0 }}' />
+  <script>
+    window.PAGE_CONFIG = {
+      mode: "earthquake",
+      predictUrl: "{{ url_for('earthquake.predict') }}",
+      searchUrl: "{{ url_for('earthquake.search') }}"
+    };
+    window.PREFERRED_LOCATION = JSON.parse(
+      document.getElementById("preferredLocationJson").value || "{}"
+    );
+    window.USER_LOGGED_IN = document.getElementById("userLoggedInFlag").value === "1";
+  </script>
+  <script src="{{ url_for('static', filename='js/earthquake.js') }}"></script>
+{% endblock %}
+
